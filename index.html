@@ -464,6 +464,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
         <label for="preset">① モデル</label>
         <select id="preset" data-uses="w k t">
           <option value="">自分で入力する（詳しい設定で）</option>
+          <optgroup label="Qwen4（新アーキテクチャ）">
+            <option value="q4a3">Qwen4 35B-A3B（MoE）</option>
+          </optgroup>
           <optgroup label="Qwen3.5〜3.8（新しい作り）">
             <option value="q384">Qwen3.5 4B</option>
             <option value="q359">Qwen3.5 9B</option>
@@ -485,6 +488,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
             <option value="n4">Nemotron 3 Nano 4B</option>
             <option value="n30">Nemotron 3 Nano 30B-A3B（MoE）</option>
             <option value="nl30">Nemotron 3.5 Lightning 30B-A3B（MoE）</option>
+            <option value="nb2">Nemotron 3.5 Bolt E2B</option>
           </optgroup>
           <optgroup label="Gemma 4">
             <option value="ge4">Gemma 4 E4B</option>
@@ -498,6 +502,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
       <div>
         <div class="lbl" id="gpuLbl">② あなたのGPUのVRAM</div>
         <div class="chips" id="chips" role="group" aria-labelledby="gpuLbl"></div>
+        <label for="gpuCustom" style="margin-top:10px">ボタンに無い容量は直接入力（GB）</label>
+        <input id="gpuCustom" type="number" inputmode="decimal" min="1" max="4096" step="any" placeholder="例: 10、20">
+        <div class="hint">64GB以上は統合メモリ機（DGX Spark・Ryzen AI Max・Mac など）を想定した枠です。右の「統合メモリ機」をオンにするとOS分を差し引きます。</div>
       </div>
       <div>
         <label class="ctx-label" for="ctx">③ 会話の長さ <span class="ctxval" id="ctxVal">8k（8,192トークン）</span></label>
@@ -514,11 +521,13 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
           <h2 id="result-title">必要なVRAMの見積もり</h2>
           <div class="vline" id="gpu-verdict"><span id="vGpu">12 GB のGPU</span><span class="pill big" id="fPill"></span></div>
         </div>
+        <p class="vmean" id="reserve-feedback" hidden></p>
         <p class="vmean" id="param-feedback" hidden>必要なVRAMを見積もるには、「詳しい設定」のパラメータ数に0.1以上の数値を入力してください。</p>
         <div class="result-values" id="result-values">
         <div class="big" aria-hidden="true"><span class="n" id="total" data-part="t">–</span><span class="u">GB 前後</span><span class="delta" id="delta"></span></div>
         <p class="vmean" id="vMean"></p>
         <div class="hint" id="vRest"></div>
+        <div class="hint" id="maxTok"></div>
         <div class="hint">必要量は10進GB。GPUの容量は製品表記の数字をそのまま判定に使います。</div>
         <div class="frame" id="frame" aria-hidden="true">
           <div class="over" id="fOver"></div>
@@ -530,7 +539,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
           <div class="redz" id="fRed"></div><div class="l90" id="f90"></div><div class="tag" id="f90t">余裕の目安</div>
           <div class="tip" id="ftip" hidden></div>
         </div>
-        <div class="fkey"><span><i class="k-cap"></i>枠線＝VRAM</span><span><i class="k-90"></i>点線＝使用可能容量の9割</span><span><i class="k-scr"></i>斜線＝画面表示</span><span><i class="k-over"></i>赤＝溢れる分</span></div>
+        <div class="fkey"><span><i class="k-cap"></i>枠線＝VRAM</span><span><i class="k-90"></i>点線＝使用可能容量の9割</span><span><i class="k-scr"></i>斜線＝画面表示／OS予約</span><span><i class="k-over"></i>赤＝溢れる分</span></div>
         <div class="decision" id="decision">
           <p id="decisionNext"></p>
           <p id="decisionTier" hidden></p>
@@ -542,7 +551,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
           </div>
         </div>
         </div>
-        <label class="check"><input type="checkbox" id="scr" checked> このGPUで画面も映している（1GB引く）</label>
+        <label class="check" id="scrLbl"><input type="checkbox" id="scr" checked> このGPUで画面も映している（1GB引く）</label>
+        <label class="check"><input type="checkbox" id="uni"> 統合メモリ機（CPUと共有。DGX Spark・Ryzen AI Max・Mac など）</label>
+        <div id="osresRow" hidden><label for="osres">OS・他のアプリ用に空けておく容量（GB）</label><input id="osres" type="number" min="0" step="0.5" value="6"></div>
     </section>
 
     <section class="panel more">
@@ -563,6 +574,20 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
               <option value="2.6,3.4">Q2_K（約3bit）</option>
             </select>
             <div class="hint">bit数に幅があるのは、層ごとに精度を変える方式だからです。小さいモデルほど上限側に寄ります（4Bの Q4_K_M で約5.7bit相当の実例あり）。</div>
+          </div>
+          <div>
+            <label for="kvq">会話の記憶（KVキャッシュ）の精度</label>
+            <select id="kvq" data-uses="k t">
+              <option value="1" selected>FP16（標準）</option>
+              <option value="0.53125">q8_0（約半分）</option>
+              <option value="0.28125">q4_0（約4分の1）</option>
+            </select>
+            <div class="hint">Ollama や llama.cpp で記憶を量子化したときの目安です（ビット数の比で計算）。実行環境の設定が必要で、精度が少し落ちる場合があります。対応していないモデルや環境もあります。</div>
+          </div>
+          <div>
+            <label for="sess">同時に動かす会話の数</label>
+            <input id="sess" type="number" min="1" max="64" step="1" value="1" data-uses="k t">
+            <div class="hint">複数のエージェントや並列実行を使うとき。モデル本体は共有され、会話の記憶だけが数の分だけ増えます。</div>
           </div>
           <div>
             <label for="weightGB">モデルファイルの容量（GB・任意）</label>
@@ -635,6 +660,14 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
             <tbody id="contextRows"></tbody>
           </table>
         </div>
+        <div class="panel metric tbl compare-context" id="quant-comparison">
+          <h2>量子化ごとの必要VRAM</h2>
+          <p class="hint" id="quantNote"></p>
+          <table aria-labelledby="quantNote">
+            <thead><tr><th scope="col">量子化</th><th scope="col">必要VRAM</th><th scope="col">判定</th></tr></thead>
+            <tbody id="quantRows"></tbody>
+          </table>
+        </div>
         <details class="panel metric tbl" id="model-finder">
           <summary>今のGPUで試せるモデル <span id="modelCount"></span></summary>
           <div class="inner">
@@ -652,6 +685,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
         <div class="plot" id="plot"><svg id="curve" role="img" aria-labelledby="curveNote" tabindex="0"></svg><div class="tip" id="ctip" hidden></div></div>
         <div class="ckey" id="ckey"></div>
         <div class="hint" id="curveNote"></div>
+        <div class="hint" id="kvInc"></div>
         <div class="cmpRes" id="cmpRes" aria-live="polite"></div>
         <div class="hint">グラフは設定した長さでの試算です。メモリの確保方法や対応上限は実行環境によって変わります。</div>
       </div>
@@ -674,6 +708,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   <section class="panel assumptions" id="assumptions">
     <h2>この見積もりが外れる条件</h2>
     <ul class="why">
+      <li><b>Qwen4 35B-A3B の「35B」には、n-gram 埋め込み（20B）と MTP（2B）が含まれていません。</b>モデルカードでは別枠の数字です。配布ファイルや実行環境によって、これらがVRAMに載るか、メインメモリに置かれるかが変わります。実際のファイル容量が分かるときは、「詳しい設定」に入れてください。</li>
+      <li><b>会話の記憶の量子化（q8_0・q4_0）は、ビット数の比から出した理論値です。</b>実際には量子化の管理情報が加わり、実行環境の設定や対応状況によっては使えません。精度が落ちる場合もあります。</li>
+      <li><b>統合メモリ機は、CPUとGPUが同じメモリを使います。</b>OSや他のアプリの分を差し引く必要があり、既定は6GBです。GPUが使える上限をOS側で決めている機種もあるので、実際の値で入れ直してください。</li>
       <li><b>名前の数字はパラメータ数とは限らない。</b>Gemma 4 E4B の「E」は effective（実効）で、Googleのモデルカードでは<b>実効4.5B・埋め込み込み8B</b>です。この計算機ではVRAMを安全側に8B分、速度を4.5B分で見積もります（実行環境によってはVRAMはこれより少なくなります）。一覧に無いモデルは、モデルカードで確かめてください。</li>
       <li><b>Qwen3.5 以降は、4層に3層が「記憶が増えない層」です。</b>会話が長くなっても、増えるのは残り1/4の層の分だけです。固定サイズの状態は小さいため計算に入れていません。</li>
       <li><b>Nemotron 3 は大半が Mamba 層で、会話の記憶を持つのは4〜6層だけです。</b>名前と中身のずれもあります。Nano 30B-A3B が1トークンで使う分は、公式モデルカードでは3.5Bです。</li>
@@ -689,13 +726,13 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   </main>
 
   <footer>計算式は画面内に表示しています。数字はすべて目安です。購入前には、使いたいモデルの配布ページにあるファイルサイズも確かめてください。<br>
-  モデル一覧の出典（2026年10月確認）: <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3</a>・<a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.5〜3.8</a> モデルカード（各サイズの config.json）／<a href="https://huggingface.co/google/gemma-4-12B-it">Gemma 4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16">Nemotron 3</a>・<a href="https://huggingface.co/openai/gpt-oss-20b">gpt-oss</a> モデルカード／Llama 3.1 8B は配布元が閲覧制限付きのため、同じファイルの再配布（<a href="https://huggingface.co/unsloth/Llama-3.1-8B-Instruct">unsloth</a>）の config.json</footer>
+  モデル一覧の出典（2026年10月確認。Qwen4 35B-A3B と Nemotron 3.5 Bolt E2B は2026年12月に追加）: <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16">Nemotron 3.5 Bolt</a> モデルカード／ <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3</a>・<a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.5〜3.8</a> モデルカード（各サイズの config.json）／<a href="https://huggingface.co/google/gemma-4-12B-it">Gemma 4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16">Nemotron 3</a>・<a href="https://huggingface.co/openai/gpt-oss-20b">gpt-oss</a> モデルカード／Llama 3.1 8B は配布元が閲覧制限付きのため、同じファイルの再配布（<a href="https://huggingface.co/unsloth/Llama-3.1-8B-Instruct">unsloth</a>）の config.json</footer>
 </div>
 
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  const TIERS=[6,8,12,16,24,32,48];
+  const TIERS=[6,8,12,16,24,32,48,64,96,128];
   const fmt=(x,d=1)=>Number.isFinite(x)?x.toFixed(d):'–';
   // 出典: Hugging Face 各モデルのモデルカードと config.json（2026-10 確認）
   const PRESETS={
@@ -716,7 +753,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     ge4:{name:'Gemma 4 E4B',p:8.0,act:4.5,hy:{S:35,F:7,kvh:2,hd:256,W:512,gkvh:2,ghd:512,share:24/42,approx:true}},
     g12:{name:'Gemma 4 12B',p:11.95,hy:{S:40,F:8,kvh:8,hd:256,W:1024,gkvh:1,ghd:512,share:1}},
     g26a4:{name:'Gemma 4 26B-A4B',p:25.2,act:3.8,hy:{S:25,F:5,kvh:8,hd:256,W:1024,gkvh:2,ghd:512,share:1}},
-    g31:{name:'Gemma 4 31B',p:30.7,hy:{S:50,F:10,kvh:16,hd:256,W:1024,gkvh:4,ghd:512,share:1}}
+    g31:{name:'Gemma 4 31B',p:30.7,hy:{S:50,F:10,kvh:16,hd:256,W:1024,gkvh:4,ghd:512,share:1}},
+    q4a3:{name:'Qwen4 35B-A3B',p:35,act:3,lin:{F:10,N:40,kvh:2,hd:256},memo:'カードの35Bには、別枠の n-gram 埋め込み（20B）と MTP（2B）が入っていません。配布ファイルはこれより大きくなる場合があるので、実際のファイル容量を「詳しい設定」に入れると正確です。'},
+    nb2:{name:'Nemotron 3.5 Bolt E2B',p:5,act:2,hy:{S:28,F:7,kvh:1,hd:256,W:512,gkvh:1,ghd:512,share:15/35,approx:true},memo:'設定値は131,072トークンですが、モデルカードでは入力・出力それぞれ最大64Kです。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。'}
   };
   // コンテキスト長の標準値と、提供元が案内する拡張範囲。
   const CONTEXT_SPECS={
@@ -737,9 +776,16 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     ge4:{standard:131072,source:'google/gemma-4-E4B-it'},
     g12:{standard:262144,source:'google/gemma-4-12B-it'},
     g26a4:{standard:262144,source:'google/gemma-4-26B-A4B-it'},
-    g31:{standard:262144,source:'google/gemma-4-31B-it'}
+    g31:{standard:262144,source:'google/gemma-4-31B-it'},
+    q4a3:{standard:1048576,source:'Qwen/Qwen4-35B-A3B'},
+    nb2:{standard:131072,note:'モデルカードには「入力は最大64K、出力は最大64Kトークン」とあります。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。',source:'nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16'}
   };
   let cur=null, inferredMoe=false;
+  // GPUの容量から先に引く分: 専用VRAMなら画面表示の1GB、統合メモリならOS等の予約
+  const reserveGB=()=>$('uni').checked?Math.max(0,+$('osres').value||0):($('scr').checked?1:0);
+  // 会話の記憶の補正: KVキャッシュの精度（FP16を1とした比）× 同時に動かす会話の数
+  const sessN=()=>{ const n=Math.floor(+$('sess').value); return n>=1?Math.min(64,n):1; }; // 1〜64の整数に丸める
+  const kvScale=()=>(+$('kvq').value||1)*sessN();
 
   function clearInferredMoe(){
     if(!inferredMoe) return;
@@ -775,11 +821,12 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
       note.textContent=cur.name+': '+cur.lin.N+'層のうち'+(cur.lin.N-cur.lin.F)+'層は会話が長くなっても記憶が増えない作り（linear attention／Mamba など）なので、専用の式で計算します。';
     }else if(cur.hy){
       $('layers').value=''; $('kvh').value=''; $('hd').value='';
-      note.textContent=cur.name+': '+(cur.hy.S+cur.hy.F)+'層のうち'+cur.hy.S+'層が直近'+cur.hy.W.toLocaleString()+'トークン分だけ記憶する作りなので、会話の記憶は専用の式で計算します。'+(cur.hy.approx?'（E4Bは層の一部が記憶を共有するため近似）':'');
+      note.textContent=cur.name+': '+(cur.hy.S+cur.hy.F)+'層のうち'+cur.hy.S+'層が直近'+cur.hy.W.toLocaleString()+'トークン分だけ記憶する作りなので、会話の記憶は専用の式で計算します。'+(cur.hy.approx?'（層の一部が記憶を共有するため近似）':'');
     }else{
       $('layers').value=cur.L; $('kvh').value=cur.H; $('hd').value=cur.D;
       note.textContent=cur.name+': パラメータ数と構造をモデルカード・config.json から入れました。';
     }
+    if(cur.memo) note.textContent+=' '+cur.memo;
     calc();
   }
 
@@ -807,6 +854,10 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   }
 
   function kv(P,ctx){
+    const r=kv0(P,ctx), m=kvScale();
+    return m===1?r:Object.assign({},r,{gb:r.gb*m,how:r.how+' × 補正'+fmt(m,2)+'（KV精度・同時数）'});
+  }
+  function kv0(P,ctx){
     if(cur&&cur.lin){
       const l=cur.lin;
       return {gb:4*l.F*l.kvh*l.hd*ctx/1e9, how:'全体を記憶する層'+l.F+' × '+l.kvh+'ヘッド × '+l.hd+'次元 × 4byte（残り'+(l.N-l.F)+'層は記憶が増えないため未計上）', exact:true};
@@ -826,12 +877,13 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   // 2: 会話の長さ。スライダーの位置 → トークン数
   const CTXS=[2048,4096,8192,16384,32768,65536,131072,262144];
   const getCtx=()=>CTXS[+$('ctx').value]||8192;
-  let gpu=12, prev=null, deltaTimer=0;
+  let gpu=12, chipGpu=12, prev=null, deltaTimer=0; // chipGpu: ボタンで最後に選んだ容量（直接入力が空・不正なときに戻る先）
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 比較用: 全層が会話の長さに比例して記憶した場合（hy=実行環境が未対応のとき、lin=仮に全層が記憶する作りだったら）
   // 比較用: プリセットの構造から会話の記憶を出す（式は kv() と同じ）
-  function kvOf(m,c){
+  function kvOf(m,c){ return kvOf0(m,c)*kvScale(); }
+  function kvOf0(m,c){
     if(m.lin){ const l=m.lin; return 4*l.F*l.kvh*l.hd*c/1e9; }
     if(m.hy){ const h=m.hy, win=Math.ceil((h.W+512)/256)*256; return 4*(h.S*h.kvh*h.hd*Math.min(c,win)+h.F*h.gkvh*h.ghd*c)*h.share/1e9; }
     return 2*m.L*m.H*m.D*2*c/1e9;
@@ -859,7 +911,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
         text:'標準は '+standard+' トークン。'+max.toLocaleString()+' まで使うには '+requirement+' が必要です。'
       };
     }
-    return {source,text:'提供元の標準は '+standard+' トークン。実行環境の上限も確認してください。'};
+    return {source,text:'提供元の標準は '+standard+' トークン。実行環境の上限も確認してください。'+(spec.note&&ctx>65536?' '+spec.note:'')};
   }
 
   function remainingRange(usable,low,high){
@@ -873,7 +925,8 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     };
   }
 
-  function kvFull(c){
+  function kvFull(c){ const x=kvFull0(c); return x==null?null:x*kvScale(); }
+  function kvFull0(c){
     if(cur&&cur.lin){ const l=cur.lin; return 4*l.N*l.kvh*l.hd*c/1e9; }
     if(cur&&cur.hy){ const h=cur.hy; return 4*(h.S*h.kvh*h.hd+h.F*h.gkvh*h.ghd)*c*h.share/1e9; }
     return null;
@@ -881,7 +934,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
 
   // 判定: 記事の手順と同じ。(VRAM − 画面の分) の9割以下なら載る見込み、(VRAM − 画面の分) 以下ならギリギリ、超えたら溢れる
   function judge(v,tLo,tHi){
-    const usable=v-($('scr').checked?1:0);
+    const usable=v-reserveGB();
     if(tHi<=usable*0.9) return {cls:'p-ok',txt:'載る見込み'};
     if(tLo<=usable) return {cls:'p-warn',txt:'ギリギリ'};
     return {cls:'p-bad',txt:'溢れる'};
@@ -1071,7 +1124,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   let FV=null, FW=[0,0];
   function showFrameTip(e,part){
     if(!FV) return;
-    const M={scr:{name:'画面表示',val:'1.0GB',color:'var(--muted)'},w:{name:'モデル本体',val:fmt(FV.wLo)+'〜'+fmt(FV.wHi)+'GB',color:'var(--accent)'},k:{name:'会話の記憶',val:gb(FV.kv),color:'var(--ok)'},o:{name:'動かすための余白',val:'0.5〜1.0GB',color:'var(--muted)'},over:{name:'溢れる分（目安）',val:'約'+fmt(FV.over)+'GB',color:'var(--bad)'}};
+    const M={scr:{name:$('uni').checked?'OS等の予約':'画面表示',val:fmt(reserveGB())+'GB',color:'var(--muted)'},w:{name:'モデル本体',val:fmt(FV.wLo)+'〜'+fmt(FV.wHi)+'GB',color:'var(--accent)'},k:{name:'会話の記憶',val:gb(FV.kv),color:'var(--ok)'},o:{name:'動かすための余白',val:'0.5〜1.0GB',color:'var(--muted)'},over:{name:'溢れる分（目安）',val:'約'+fmt(FV.over)+'GB',color:'var(--bad)'}};
     const r=M[part]; if(!r) return;
     const fr=$('frame'), b=fr.getBoundingClientRect();
     const tip=$('ftip'); tip.innerHTML=rowsHTML(FV.v+' GB のGPU',[Object.assign({ind:'dot'},r)]);
@@ -1079,7 +1132,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   }
 
   function drawFrame(v,wMid,kvGB,oMid,j){
-    const scr=$('scr').checked?1:0, need=scr+wMid+kvGB+oMid;
+    const scr=reserveGB(), need=scr+wMid+kvGB+oMid;
     const S=Math.max(v,need)*1.06, pc=x=>(x/S*100)+'%';
     let x=0; const put=(id,w)=>{ const e=$(id); e.style.left=pc(x); e.style.width=pc(w); x+=w; };
     put('fScr',scr); put('fW',wMid); put('fK',kvGB); put('fO',oMid);
@@ -1092,8 +1145,73 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('fW').setAttribute('aria-label','モデル本体 約'+fmt(wMid)+'GB'); $('fK').setAttribute('aria-label','会話の記憶 約'+fmt(kvGB,2)+'GB'); $('fO').setAttribute('aria-label','余白 約0.75GB');
   }
 
+  // 余裕を持って（okOnly）／ギリギリまで入る会話の長さを、二分探索で出す（cap＝探す上限）
+  function maxLenFor(P,cap,wLo,wHi,okOnly){
+    const fits=c=>{ const m=memoryRange(wLo,wHi,kv(P,c).gb); return okOnly?judge(gpu,m.low,m.high).cls==='p-ok':m.low<=gpu-reserveGB(); };
+    if(!fits(256)) return {n:0,capped:false};
+    if(fits(cap)) return {n:cap,capped:true};
+    // 256トークン単位の番号で探す（lo: 収まる最大の番号、hi: 収まらない最小の番号）
+    let lo=1, hi=Math.floor(cap/256)+1;
+    while(hi-lo>1){ const mid=Math.floor((lo+hi)/2); if(fits(mid*256)) lo=mid; else hi=mid; }
+    return {n:lo*256,capped:false};
+  }
+  // 1,024未満はトークン数だけ、それ以上は「k（トークン数）」で表示
+  const fmtTok=n=>{
+    const t=Math.floor(n/256)*256;
+    if(t<1024) return t.toLocaleString()+'トークン';
+    return (t>=1048576?fmt(t/1048576,1)+'M':Math.floor(t/1024)+'k')+'（'+t.toLocaleString()+'トークン）';
+  };
+
+  function renderMaxLen(P,wLo,wHi){
+    const key=$('preset').value, spec=CONTEXT_SPECS[key], el=$('maxTok');
+    const std=spec?spec.standard:2097152, ext=spec&&spec.extended;
+    const ok=maxLenFor(P,std,wLo,wHi,true), edge=maxLenFor(P,std,wLo,wHi,false);
+    if(ok.n===0&&edge.n===0){ el.textContent='この設定では、短い会話でもVRAMに収まりません。'; return; }
+    let text;
+    if(ok.capped){
+      text=spec?'標準設定の上限である'+fmtTok(std)+'まで、余裕を持って使える見込みです。'
+        :'約'+fmtTok(std)+'まで、余裕を持って収まる見込みです（モデルの対応上限は配布元で確認）。';
+      if(ext>std){
+        const ex=maxLenFor(P,ext,wLo,wHi,true);
+        if(ex.n>std){
+          const how=spec.requirement?spec.requirement+'を設定すると、':'実行環境側で拡張設定をすると、';
+          text+=how+(ex.capped?'提供元が案内する上限の'+fmtTok(ext)+'まで':'約'+fmtTok(ex.n)+'まで')+'余裕を持って収まる見込みです。';
+        }else{
+          text+='提供元が案内する拡張上限の'+fmtTok(ext)+'までは、このVRAMでは余裕を持って収まりません。';
+        }
+      }
+    }else{
+      text=(ok.n===0?'余裕を持って収まる長さはありません。':(spec?'標準設定で':'')+'余裕を持って使える会話の長さは約'+fmtTok(ok.n)+'まで。')
+        +(edge.capped?'ギリギリでよければ、標準上限まで。':'ギリギリでよければ約'+fmtTok(edge.n)+'まで。');
+    }
+    if(spec&&spec.note&&Math.max(ok.n,edge.n)>65536) text+=' '+spec.note;
+    el.textContent=text+'（このVRAM・この量子化・KV設定の場合）';
+  }
+
+  function renderKvInc(P,ctx){
+    const inc=kv(P,ctx+1024).gb-kv(P,ctx).gb;
+    $('kvInc').textContent=inc<0.0005
+      ? '会話が1,024トークン伸びても、記憶はほとんど増えません（この長さの付近）。'
+      : '会話が1,024トークン伸びるごとに、記憶は約'+(inc<0.1?fmt(inc*1000,1)+' MB':fmt(inc,2)+' GB')+'増えます（この長さの付近）。';
+  }
+
+  function renderQuantRows(P,ctx,fit,kvGB){
+    const sel=$('quant').value, gpuOnly=$('preset').value==='goss20';
+    const quantLabel=o=>o.textContent.split('（')[0];
+    $('quantNote').textContent=gpu+' GB ・ '+ctx.toLocaleString()+'トークン。パラメータ数から計算した値です。名前を押すとその量子化で再計算します。'
+      +(!isNaN($('weightGB').valueAsNumber)&&$('weightGB').value!==''?'（入力したファイル容量は、この表には使いません）':'');
+    $('quantRows').innerHTML=[...$('quant').options]
+      .filter(o=>o.value!=='4.25,4.6'||gpuOnly||o.value===sel)
+      .map(o=>{
+        const [l,h]=o.value.split(',').map(Number), m=memoryRange(P*l/8,P*h/8,kvGB), j=judgeWithContext(gpu,m.low,m.high,fit), now=o.value===sel;
+        return '<tr'+(now?' class="sel" aria-current="true"':'')+'><th scope="row">'+(now?quantLabel(o)+'（現在）':'<button type="button" class="tierBtn" data-q="'+o.value+'">'+quantLabel(o)+'</button>')+'</th>'
+          +'<td>'+fmt(m.low)+'〜'+fmt(m.high)+' GB</td><td><span class="pill '+j.cls+'">'+j.txt+'</span></td></tr>';
+      }).join('');
+  }
+
   function calc(){
     $('moeRow').hidden=!$('moe').checked;
+    $('osresRow').hidden=!$('uni').checked; $('scrLbl').hidden=$('uni').checked;
     const ctx=getCtx();
     const fit=checkContext($('preset').value,ctx);
     $('ctxHelp').textContent=fit.text;
@@ -1104,15 +1222,23 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('chips').innerHTML=TIERS.map(v=>'<button type="button" class="chip" data-v="'+v+'" aria-pressed="'+(v===gpu)+'">'+v+'GB</button>').join('');
 
     const P=$('params').valueAsNumber;
-    const valid=P>=0.1&&Number.isFinite(P*16);
-    $('params').setAttribute('aria-invalid',String(!valid));
-    $('param-feedback').hidden=valid;
+    const paramOk=P>=0.1&&Number.isFinite(P*16);
+    const osRaw=$('osres').value, osInvalid=$('uni').checked&&(osRaw===''||!(+osRaw>=0)||!Number.isFinite(+osRaw));
+    const rsv=reserveGB(), reserveBad=osInvalid||gpu-rsv<=0;
+    const valid=paramOk&&!reserveBad;
+    $('params').setAttribute('aria-invalid',String(!paramOk));
+    $('osres').setAttribute('aria-invalid',String($('uni').checked&&reserveBad));
+    $('param-feedback').hidden=paramOk;
+    $('reserve-feedback').textContent=osInvalid
+      ? 'OS・他のアプリ用の予約は、0以上の数値で入力してください。'
+      : 'GPUから差し引く容量（'+fmt(rsv)+' GB）が、GPUの容量（'+fmt(gpu)+' GB）以上です。'+($('uni').checked?'OS・他のアプリ用の予約を小さくするか、':'')+'容量を大きくしてください。';
+    $('reserve-feedback').hidden=!(paramOk&&reserveBad);
     ['gpu-verdict','result-values','metrics','dock'].forEach(id=>$(id).hidden=!valid);
     if(!valid){
       prev=null;
       clearTimeout(deltaTimer);
       $('delta').className='delta';
-      $('live').textContent=$('param-feedback').textContent;
+      $('live').textContent=paramOk?$('reserve-feedback').textContent:$('param-feedback').textContent;
       return;
     }
 
@@ -1148,17 +1274,20 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     drawFrame(gpu,wMid,kvGB,oMid,j);
     $('vMean').textContent=fit.badge&&j===fit.badge?fit.text:MEAN[j.cls];
     const contexts=renderContextOptions(P,ctx,wLo,wHi);
+    renderMaxLen(P,wLo,wHi);
+    renderKvInc(P,ctx);
+    renderQuantRows(P,ctx,fit,kvGB);
     renderDecision(ctx,contexts,fit,tLo,tHi);
     renderModelOptions(ctx,quant,lo,hi);
-    const scr=$('scr').checked?1:0;
-    $('tiers').innerHTML=TIERS.map(v=>{
+    const scr=reserveGB();
+    $('tiers').innerHTML=[...new Set([...TIERS,gpu])].sort((a,b)=>a-b).map(v=>{
       const t=judgeWithContext(v,tLo,tHi,fit);
-      const rest=remainingRange(v-scr,tLo,tHi);
+      const rest=v-scr<=0?{text:'予約'+fmt(scr)+'GB以上の容量が必要',tone:' neg'}:remainingRange(v-scr,tLo,tHi);
       const max=contexts.filter(o=>!o.fit.badge&&judge(v,o.low,o.high).cls==='p-ok').at(-1);
       return '<tr'+(v===gpu?' class="sel"':'')+'><td><button type="button" class="tierBtn" data-v="'+v+'" aria-pressed="'+(v===gpu)+'">'+v+' GB</button></td><td><span class="pill '+t.cls+'">'+t.txt+'</span></td><td class="num'+rest.tone+'">'+rest.text+'</td><td>'+(max?.label??'—')+'</td></tr>';
     }).join('');
     const rest=remainingRange(gpu-scr,tLo,tHi);
-    $('vRest').textContent='このGPUで使えるのは約'+fmt(gpu-scr)+'GB'+(scr?'（画面表示用に1GB控除）':'（画面表示分の控除なし）')+'。残りの目安は '+rest.text+'（マイナスは不足）。';
+    $('vRest').textContent='このGPUで使えるのは約'+fmt(gpu-scr)+'GB'+(scr?'（'+($('uni').checked?'OS等の予約':'画面表示用')+fmt(scr,1)+'GBを控除）':'（控除なし）')+'。残りの目安は '+rest.text+'（マイナスは不足）。';
     $('dNeed').textContent='必要 '+fmt(tLo)+'〜'+fmt(tHi)+'GB ／ '+gpu+'GB';
     const dp=$('dPill'); dp.className='pill '+j.cls; dp.textContent=j.txt;
     $('live').textContent='必要なVRAM 約'+fmt(tLo)+'〜'+fmt(tHi)+'GB。会話の記憶 約'+fmt(kvGB,2)+'GB。'+gpu+'GBのGPUでは「'+j.txt+'」。';
@@ -1204,7 +1333,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   ['mouseout','focusout'].forEach(ev=>res.addEventListener(ev,e=>{ const t=e.target.closest('[data-part]'); if(t&&!(e.relatedTarget&&t.contains(e.relatedTarget))) setHL(null); }));
   // タッチ: タップで光らせる。同じ部分をもう一度タップで消す
   res.addEventListener('click',e=>{ const t=e.target.closest('[data-part]'); if(!t||t.matches('input,select')) return; setHL(hlPart===t.dataset.part?null:t.dataset.part); });
-  const pickGpu=(box,sel)=>box.addEventListener('click',e=>{ const b=e.target.closest(sel); if(!b) return; gpu=+b.dataset.v; calc(); const nb=box.querySelector('[data-v="'+gpu+'"]'); if(nb) nb.focus(); });
+  const pickGpu=(box,sel)=>box.addEventListener('click',e=>{ const b=e.target.closest(sel); if(!b) return; gpu=+b.dataset.v; chipGpu=gpu; $('gpuCustom').value=''; calc(); const nb=box.querySelector('[data-v="'+gpu+'"]'); if(nb) nb.focus(); });
   pickGpu($('chips'),'.chip');
   const svgEl=$('curve');
   svgEl.addEventListener('pointermove',e=>{ if(CV) showCurveTip(idxAt(e)); });
@@ -1240,6 +1369,15 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('preset').focus();
   });
   $('scr').addEventListener('change',calc);
+  $('uni').addEventListener('change',calc);
+  $('sess').addEventListener('change',()=>{ $('sess').value=sessN(); calc(); });
+  // 直接入力が有効(1〜4096GB)ならその値、空・範囲外なら最後に選んだボタンの容量に戻す
+  $('gpuCustom').addEventListener('input',()=>{ const v=$('gpuCustom').valueAsNumber; gpu=(v>=1&&v<=4096)?v:chipGpu; });
+  $('quantRows').addEventListener('click',e=>{
+    const b=e.target.closest('[data-q]'); if(!b) return;
+    $('quant').value=b.dataset.q; $('weightGB').value=''; calc();
+    const nb=$('quantRows').querySelector('.tierBtn'); if(nb) nb.focus();
+  });
 
   $('preset').addEventListener('change',applyPreset);
   $('name').addEventListener('input',()=>{$('weightGB').value='';parseName();calc();});
