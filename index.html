@@ -464,6 +464,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
         <label for="preset">① モデル</label>
         <select id="preset" data-uses="w k t">
           <option value="">自分で入力する（詳しい設定で）</option>
+          <optgroup label="Muse Glimmer（Meta）">
+            <option value="mg15">Muse Glimmer 1.5 30B</option>
+          </optgroup>
           <optgroup label="Qwen4（新アーキテクチャ）">
             <option value="q4a3">Qwen4 35B-A3B（MoE）</option>
           </optgroup>
@@ -489,6 +492,11 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
             <option value="n30">Nemotron 3 Nano 30B-A3B（MoE）</option>
             <option value="nl30">Nemotron 3.5 Lightning 30B-A3B（MoE）</option>
             <option value="nb2">Nemotron 3.5 Bolt E2B</option>
+            <option value="nc3">Nemotron Cascade 3 30B-A3B（MoE）</option>
+            <option value="dory">Nemotron Dory 2.0 4B</option>
+          </optgroup>
+          <optgroup label="Mistral 5（Preview）">
+            <option value="nn95">Mistral 5 Nano 95B-A7B（MoE）</option>
           </optgroup>
           <optgroup label="Gemma 4">
             <option value="ge4">Gemma 4 E4B</option>
@@ -498,6 +506,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
           </optgroup>
         </select>
         <div class="hint" id="presetNote">値は配布元（Hugging Face）のモデルカードと config.json から取っています。</div>
+        <div class="hint" id="distNote" hidden></div>
       </div>
       <div>
         <div class="lbl" id="gpuLbl">② あなたのGPUのVRAM</div>
@@ -569,7 +578,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
               <option value="5.5,6.0">Q5_K_M（約5.5〜6bit）</option>
               <option value="4.75,5.7" selected>Q4_K_M（約4.75〜5.7bit）</option>
               <option value="4.5,4.7">Q4_0（約4.5bit）</option>
-              <option value="4.25,4.6">MXFP4（約4.3〜4.6bit・gpt-oss の配布形式）</option>
+              <option value="4.25,4.6">MXFP4（約4.3〜4.6bit・gpt-oss／Mistral 5 Nano の配布形式）</option>
               <option value="3.9,4.4">Q3_K_M（約4bit）</option>
               <option value="2.6,3.4">Q2_K（約3bit）</option>
             </select>
@@ -726,7 +735,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   </main>
 
   <footer>計算式は画面内に表示しています。数字はすべて目安です。購入前には、使いたいモデルの配布ページにあるファイルサイズも確かめてください。<br>
-  モデル一覧の出典（2026年10月確認。Qwen4 35B-A3B と Nemotron 3.5 Bolt E2B は2026年12月に追加）: <a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16">Nemotron 3.5 Bolt</a> モデルカード／ <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3</a>・<a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.5〜3.8</a> モデルカード（各サイズの config.json）／<a href="https://huggingface.co/google/gemma-4-12B-it">Gemma 4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16">Nemotron 3</a>・<a href="https://huggingface.co/openai/gpt-oss-20b">gpt-oss</a> モデルカード／Llama 3.1 8B は配布元が閲覧制限付きのため、同じファイルの再配布（<a href="https://huggingface.co/unsloth/Llama-3.1-8B-Instruct">unsloth</a>）の config.json</footer>
+  モデル一覧の出典（2026年10月確認。Qwen4 35B-A3B と Nemotron 3.5 Bolt E2B ・Muse Glimmer 1.5・Nemotron Cascade 3・Nemotron Dory 2.0・Mistral 5 Nano は2026年12月に追加）: <a href="https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B">Muse Glimmer 1.5</a>・<a href="https://huggingface.co/nvidia/Nemotron-Labs-Cascade-3-30B-A3B">Nemotron Cascade 3</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16">Nemotron Dory 2.0</a>・<a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview">Mistral 5 Nano</a>（params.json）／<a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16">Nemotron 3.5 Bolt</a> モデルカード／ <a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3</a>・<a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.5〜3.8</a> モデルカード（各サイズの config.json）／<a href="https://huggingface.co/google/gemma-4-12B-it">Gemma 4</a>・<a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16">Nemotron 3</a>・<a href="https://huggingface.co/openai/gpt-oss-20b">gpt-oss</a> モデルカード／Llama 3.1 8B は配布元が閲覧制限付きのため、同じファイルの再配布（<a href="https://huggingface.co/unsloth/Llama-3.1-8B-Instruct">unsloth</a>）の config.json</footer>
 </div>
 
 <script>
@@ -755,7 +764,11 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     g26a4:{name:'Gemma 4 26B-A4B',p:25.2,act:3.8,hy:{S:25,F:5,kvh:8,hd:256,W:1024,gkvh:2,ghd:512,share:1}},
     g31:{name:'Gemma 4 31B',p:30.7,hy:{S:50,F:10,kvh:16,hd:256,W:1024,gkvh:4,ghd:512,share:1}},
     q4a3:{name:'Qwen4 35B-A3B',p:35,act:3,lin:{F:10,N:40,kvh:2,hd:256},memo:'カードの35Bには、別枠の n-gram 埋め込み（20B）と MTP（2B）が入っていません。配布ファイルはこれより大きくなる場合があるので、実際のファイル容量を「詳しい設定」に入れると正確です。'},
-    nb2:{name:'Nemotron 3.5 Bolt E2B',p:5,act:2,hy:{S:28,F:7,kvh:1,hd:256,W:512,gkvh:1,ghd:512,share:15/35,approx:true},memo:'設定値は131,072トークンですが、モデルカードでは入力・出力それぞれ最大64Kです。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。'}
+    nb2:{name:'Nemotron 3.5 Bolt E2B',p:5,act:2,hy:{S:28,F:7,kvh:1,hd:256,W:512,gkvh:1,ghd:512,share:15/35,approx:true},memo:'設定値は131,072トークンですが、モデルカードでは入力・出力それぞれ最大64Kです。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。'},
+    mg15:{name:'Muse Glimmer 1.5 30B',p:29.6,hy:{S:39,F:13,kvh:2,hd:128,W:2048,gkvh:2,ghd:128,share:1},memo:'モデルカードの29.6Bには、約1.8Bの画像・動画用エンコーダが含まれています。テキストだけの量子化ファイルは、これより小さくなる場合があります。ファイル容量が分かるときは「詳しい設定」に入れてください。'},
+    nc3:{name:'Nemotron Cascade 3 30B-A3B',p:31.6,act:3.5,lin:{F:6,N:52,kvh:2,hd:128},memo:'総パラメータ数は配布ファイルの集計（約31.6B）です。1トークンで使う分は、カードが3B、同じ土台の Nemotron 3 Nano 30B-A3B のカードが3.5Bのため、初期値は安全側の3.5Bにしています。'},
+    dory:{name:'Nemotron Dory 2.0 4B',p:4,lin:{F:15,N:124,kvh:8,hd:128,desc:'中央の24層を最大4回くり返して使う作りです。会話の記憶は配布元の初期設定（ループ4回・ループごとに保持）で、15組分（くり返す注意の層3×4回＋前後の3層）を計算します。',how:'記憶する組15（くり返す注意の層3×4ループ＋前後の3層） × 8ヘッド × 128次元 × 4byte'},memo:'ループ2回（カードが勧める開始値）なら9組分で、ここに出る値の約6割です。実行環境で「最後のループの分だけ保持」（last_loop）を設定すると6組分で約4割になります。速度の目安はくり返しを考慮していないため、ループ4回ではこれより大幅に遅くなります。'},
+    nn95:{name:'Mistral 5 Nano 95B-A7B（Preview）',p:95.2,act:6.7,mxfp4GB:63.3,lin:{F:8,N:72,kvh:1,hd:256},memo:'Preview版です。配布形式はMXFP4です。構造は config.json ではなく params.json から読んでいます。params.json には疎な注意（DSA）のKVキャッシュをFP8で持つ指定があります。実行環境が対応していれば、会話の記憶は「KVの精度がFP16」のときに出る値の約半分になる場合があります（q8_0などを選んだ値から、さらに半分になるわけではありません）。一方、疎な注意の索引用キャッシュは見積もりに含めていないため、その分は増えます。'}
   };
   // コンテキスト長の標準値と、提供元が案内する拡張範囲。
   const CONTEXT_SPECS={
@@ -778,7 +791,11 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     g26a4:{standard:262144,source:'google/gemma-4-26B-A4B-it'},
     g31:{standard:262144,source:'google/gemma-4-31B-it'},
     q4a3:{standard:1048576,source:'Qwen/Qwen4-35B-A3B'},
-    nb2:{standard:131072,note:'モデルカードには「入力は最大64K、出力は最大64Kトークン」とあります。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。',source:'nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16'}
+    nb2:{standard:131072,note:'モデルカードには「入力は最大64K、出力は最大64Kトークン」とあります。長い文章を読み込ませる用途では、入力は64Kまでを目安にしてください。',source:'nvidia/NVIDIA-Nemotron-3.5-Bolt-E2B-BF16'},
+    mg15:{standard:1048576,source:'meta-models/Muse-Glimmer-1.5-30B'},
+    nc3:{standard:1048576,source:'nvidia/Nemotron-Labs-Cascade-3-30B-A3B'},
+    dory:{standard:262144,source:'nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16'},
+    nn95:{standard:1048576,source:'mistralai/NemoChonk-Nano-95B-A7B-Preview'}
   };
   let cur=null, inferredMoe=false;
   // GPUの容量から先に引く分: 専用VRAMなら画面表示の1GB、統合メモリならOS等の予約
@@ -818,7 +835,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('active').value=cur.act??'';
     if(cur.lin){
       $('layers').value=''; $('kvh').value=''; $('hd').value='';
-      note.textContent=cur.name+': '+cur.lin.N+'層のうち'+(cur.lin.N-cur.lin.F)+'層は会話が長くなっても記憶が増えない作り（linear attention／Mamba など）なので、専用の式で計算します。';
+      note.textContent=cur.name+': '+(cur.lin.desc||cur.lin.N+'層のうち'+(cur.lin.N-cur.lin.F)+'層は会話が長くなっても記憶が増えない作り（linear attention／Mamba など）なので、専用の式で計算します。');
     }else if(cur.hy){
       $('layers').value=''; $('kvh').value=''; $('hd').value='';
       note.textContent=cur.name+': '+(cur.hy.S+cur.hy.F)+'層のうち'+cur.hy.S+'層が直近'+cur.hy.W.toLocaleString()+'トークン分だけ記憶する作りなので、会話の記憶は専用の式で計算します。'+(cur.hy.approx?'（層の一部が記憶を共有するため近似）':'');
@@ -860,7 +877,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   function kv0(P,ctx){
     if(cur&&cur.lin){
       const l=cur.lin;
-      return {gb:4*l.F*l.kvh*l.hd*ctx/1e9, how:'全体を記憶する層'+l.F+' × '+l.kvh+'ヘッド × '+l.hd+'次元 × 4byte（残り'+(l.N-l.F)+'層は記憶が増えないため未計上）', exact:true};
+      return {gb:4*l.F*l.kvh*l.hd*ctx/1e9, how:l.how||'全体を記憶する層'+l.F+' × '+l.kvh+'ヘッド × '+l.hd+'次元 × 4byte（残り'+(l.N-l.F)+'層は記憶が増えないため未計上）', exact:true};
     }
     if(cur&&cur.hy){
       const h=cur.hy;
@@ -954,6 +971,16 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     'p-bad':'VRAMに入りきりません。動いても、溢れた分はメインメモリで処理されるので大幅に遅くなります。'};
   const CTXL=['2k','4k','8k','16k','32k','64k','128k','256k'];
 
+  // MXFP4で配布されているモデル。mxfp4GB があるものは、ビット数の試算ではなく配布ファイルの合計容量を使う
+  const MXFP4='4.25,4.6', MXFP4_MODELS=['goss20','nn95'];
+  const distGB=(model,P,q)=>q===MXFP4&&model?.mxfp4GB&&P===model.p?model.mxfp4GB:null;
+  function weightRange(model,P,q){
+    const d=distGB(model,P,q);
+    if(d) return [d,d];
+    const [lo,hi]=q.split(',').map(Number);
+    return [P*lo/8,P*hi/8];
+  }
+
   function memoryRange(wLo,wHi,kvGB){
     return {low:wLo+kvGB+0.5,high:wHi+kvGB+1};
   }
@@ -1008,11 +1035,11 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   }
 
   function renderModelOptions(ctx,quant,lo,hi){
-    const mxfp4=quant==='4.25,4.6';
+    const mxfp4=quant===MXFP4;
     const candidates=Object.entries(PRESETS)
-      .filter(([key])=>!mxfp4||key==='goss20')
+      .filter(([key])=>!mxfp4||MXFP4_MODELS.includes(key))
       .map(([key,model])=>({
-        key,name:model.name,...memoryRange(model.p*lo/8,model.p*hi/8,kvOf(model,ctx))
+        key,name:model.name,...memoryRange(...weightRange(model,model.p,quant),kvOf(model,ctx))
       }))
       .filter(model=>!checkContext(model.key,ctx).badge&&judge(gpu,model.low,model.high).cls==='p-ok')
       .sort((a,b)=>a.high-b.high);
@@ -1072,8 +1099,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     // 比較モデルの合計と、選んだGPUでの判定（量子化は今の選択を使う）
     if(cm){
       const quant=$('quant').selectedOptions[0];
-      const [lo,hi]=quant.value.split(',').map(Number);
-      const ck=kvOf(cm,ctx), cLo=cm.p*lo/8+ck+0.5, cHi=cm.p*hi/8+ck+1.0;
+      const ck=kvOf(cm,ctx), [cwLo,cwHi]=weightRange(cm,cm.p,quant.value), cLo=cwLo+ck+0.5, cHi=cwHi+ck+1.0;
       const fit=checkContext($('cmp').value,ctx);
       const cj=judgeWithContext(gpu,cLo,cHi,fit);
       $('cmpRes').innerHTML='<div><b>'+cm.name+'</b>：会話の記憶 約'+fmt(ck,2)+'GB、必要 '+fmt(cLo)+'〜'+fmt(cHi)+'GB</div>'
@@ -1196,17 +1222,30 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   }
 
   function renderQuantRows(P,ctx,fit,kvGB){
-    const sel=$('quant').value, gpuOnly=$('preset').value==='goss20';
+    const sel=$('quant').value, mxfp4Dist=MXFP4_MODELS.includes($('preset').value);
     const quantLabel=o=>o.textContent.split('（')[0];
     $('quantNote').textContent=gpu+' GB ・ '+ctx.toLocaleString()+'トークン。パラメータ数から計算した値です。名前を押すとその量子化で再計算します。'
+      +(distGB(cur,P,MXFP4)?'（MXFP4の行は配布ファイルの合計容量）':'')
       +(!isNaN($('weightGB').valueAsNumber)&&$('weightGB').value!==''?'（入力したファイル容量は、この表には使いません）':'');
     $('quantRows').innerHTML=[...$('quant').options]
-      .filter(o=>o.value!=='4.25,4.6'||gpuOnly||o.value===sel)
+      .filter(o=>o.value!==MXFP4||mxfp4Dist||o.value===sel)
       .map(o=>{
-        const [l,h]=o.value.split(',').map(Number), m=memoryRange(P*l/8,P*h/8,kvGB), j=judgeWithContext(gpu,m.low,m.high,fit), now=o.value===sel;
+        const m=memoryRange(...weightRange(cur,P,o.value),kvGB), j=judgeWithContext(gpu,m.low,m.high,fit), now=o.value===sel;
         return '<tr'+(now?' class="sel" aria-current="true"':'')+'><th scope="row">'+(now?quantLabel(o)+'（現在）':'<button type="button" class="tierBtn" data-q="'+o.value+'">'+quantLabel(o)+'</button>')+'</th>'
           +'<td>'+fmt(m.low)+'〜'+fmt(m.high)+' GB</td><td><span class="pill '+j.cls+'">'+j.txt+'</span></td></tr>';
       }).join('');
+  }
+
+  // 配布ファイルの容量を持つモデルは、本体の容量をどう計算しているかを表示する
+  function renderDistNote(P,quant,useFileSize){
+    const el=$('distNote');
+    el.hidden=!cur?.mxfp4GB;
+    if(el.hidden) return;
+    const size='配布ファイルの合計'+fmt(cur.mxfp4GB)+'GB';
+    el.textContent=useFileSize?'モデル本体は、入力したファイル容量で計算しています。'
+      :P!==cur.p?'パラメータ数を変更しているため、モデル本体はビット数からの推定で計算しています（'+size+'は使いません）。'
+      :quant===MXFP4?'モデル本体は、'+size+'（MXFP4）で計算しています。'
+      :'量子化で「MXFP4」を選ぶと、モデル本体は'+size+'で計算します。';
   }
 
   function calc(){
@@ -1235,6 +1274,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('reserve-feedback').hidden=!(paramOk&&reserveBad);
     ['gpu-verdict','result-values','metrics','dock'].forEach(id=>$(id).hidden=!valid);
     if(!valid){
+      $('distNote').hidden=true;
       prev=null;
       clearTimeout(deltaTimer);
       $('delta').className='delta';
@@ -1250,13 +1290,15 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     const invalidFileSize=(weight.value!==''||weight.validity.badInput)&&!useFileSize;
     $('weightInvalid').hidden=!invalidFileSize;
     weight.setAttribute('aria-invalid',String(invalidFileSize));
-    const wLo=useFileSize?fileSize:P*lo/8, wHi=useFileSize?fileSize:P*hi/8;
+    const dist=useFileSize?null:distGB(cur,P,quant);
+    const [wLo,wHi]=useFileSize?[fileSize,fileSize]:weightRange(cur,P,quant);
+    renderDistNote(P,quant,useFileSize);
     const k=kv(P,ctx); const kvGB=k.gb;
     const {low:tLo,high:tHi}=memoryRange(wLo,wHi,kvGB);
     const mid=(tLo+tHi)/2;
 
     tween($('total'),prev&&[prev.tLo,prev.tHi],[tLo,tHi],a=>fmt(a[0])+'〜'+fmt(a[1]));
-    tween($('lw'),prev&&[prev.wLo,prev.wHi],[wLo,wHi],a=>(useFileSize?fmt(a[0],2):fmt(a[0])+'〜'+fmt(a[1]))+'GB');
+    tween($('lw'),prev&&[prev.wLo,prev.wHi],[wLo,wHi],a=>(useFileSize?fmt(a[0],2):dist?fmt(a[0]):fmt(a[0])+'〜'+fmt(a[1]))+'GB');
     tween($('lk'),prev&&[prev.kvGB],[kvGB],a=>fmt(a[0],2)+'GB'+(k.exact?'':'（多めの目安）'));
     $('lo').textContent='0.5〜1.0GB';
     if(prev&&Math.abs(mid-prev.mid)>=0.05){
@@ -1308,7 +1350,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     }
 
     const lines=[
-      ['w',useFileSize?'モデル本体 = 入力したファイル容量 '+fileSize+' GB':'モデル本体 = '+P+'B × '+lo+'〜'+hi+'bit ÷ 8 = '+fmt(wLo)+'〜'+fmt(wHi)+' GB'],
+      ['w',useFileSize?'モデル本体 = 入力したファイル容量 '+fileSize+' GB':dist?'モデル本体 = 配布ファイル（MXFP4）の合計 '+fmt(dist)+' GB':'モデル本体 = '+P+'B × '+lo+'〜'+hi+'bit ÷ 8 = '+fmt(wLo)+'〜'+fmt(wHi)+' GB'],
       ['k','会話の記憶 = '+k.how+'（'+ctx.toLocaleString()+' トークン） = '+fmt(kvGB,2)+' GB'],
       ['o','余白       = 0.5〜1.0 GB'],
       ['t','合計       = '+fmt(tLo)+'〜'+fmt(tHi)+' GB']];
