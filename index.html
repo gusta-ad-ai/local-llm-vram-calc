@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="パラメータ数と量子化から、ローカルLLMに必要なVRAMとメモリ帯域から見た生成速度の目安を見積もる計算機。">
 <title>ローカルLLM VRAM計算機</title>
+<script>
+// 表示の切り替え（自動／ライト／ダーク）。ちらつかないよう、本文の描画前に data-theme を決める
+const pageTheme=(()=>{
+  const KEY='local-llm-vram-calc:theme', os=matchMedia('(prefers-color-scheme: dark)');
+  const clean=v=>v==='light'||v==='dark'?v:'auto';
+  let choice='auto';
+  try{ choice=clean(localStorage.getItem(KEY)); }catch{ /* 保存が使えない環境では毎回「自動」から始める */ }
+  const apply=()=>{ document.documentElement.dataset.theme=choice==='auto'?(os.matches?'dark':'light'):choice; };
+  os.addEventListener('change',apply);
+  apply();
+  return {
+    get choice(){ return choice; },
+    set(v){ choice=clean(v); apply(); try{ localStorage.setItem(KEY,choice); }catch{ /* 保存できなくても表示は切り替える */ } }
+  };
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=Noto+Sans+JP:wght@400;500;650;700;750;800&display=swap">
@@ -38,32 +54,30 @@
   --map-glow: #aacff45c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #070e1d;
-    --panel: #101c32;
-    --field: #0c172a;
-    --ink: #eff6ff;
-    --muted: #aec0dc;
-    --line: #294365;
-    --accent: #74e8ff;
-    --accent-ink: #081d2a;
-    --accent-soft: #153651;
-    --ok: #9ee5c0;
-    --ok-bg: #24463b;
-    --warn: #f6d088;
-    --warn-bg: #473a24;
-    --bad: #ffb4ae;
-    --bad-bg: #482f30;
-    --weight: #53d9ef;
-    --context: #b6a5ff;
-    --overhead: #9aaecb;
-    --shadow: 0 10px 28px #02071048;
-    --grid-line: #4bbcff23;
-    --trace: #50e5ff57;
-    --map-glow: #1239627a;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #070e1d;
+  --panel: #101c32;
+  --field: #0c172a;
+  --ink: #eff6ff;
+  --muted: #aec0dc;
+  --line: #294365;
+  --accent: #74e8ff;
+  --accent-ink: #081d2a;
+  --accent-soft: #153651;
+  --ok: #9ee5c0;
+  --ok-bg: #24463b;
+  --warn: #f6d088;
+  --warn-bg: #473a24;
+  --bad: #ffb4ae;
+  --bad-bg: #482f30;
+  --weight: #53d9ef;
+  --context: #b6a5ff;
+  --overhead: #9aaecb;
+  --shadow: 0 10px 28px #02071048;
+  --grid-line: #4bbcff23;
+  --trace: #50e5ff57;
+  --map-glow: #1239627a;
 }
 
 * { box-sizing: border-box; }
@@ -112,6 +126,16 @@ button, input, select { font: inherit; }
   box-shadow: -4px 0 0 -3px currentColor, 4px 0 0 -3px currentColor;
 }
 .masthead a { color: var(--muted); font-size: .82rem; font-weight: 600; }
+.masthead-name, .masthead a, .theme { white-space: nowrap; }
+.masthead-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 18px; }
+.theme { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.theme-options { display: flex; border: 1px solid var(--line); border-radius: 9px; background: var(--field); }
+.theme-options label { position: relative; display: block; margin: 0; }
+.theme-options input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.theme-options span { display: grid; place-items: center; min-height: 34px; padding: 0 12px; border-radius: 8px; color: var(--ink); font-size: .76rem; font-weight: 650; }
+.theme-options input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.theme-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) { .theme-options input:hover:not(:checked) + span { background: var(--accent-soft); } }
 .intro {
   position: relative;
   isolation: isolate;
@@ -399,6 +423,7 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   .chips { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 @media (max-width: 740px) {
+  .theme-options span { min-height: 42px; padding: 0 10px; }
   .wrap { width: calc(100% - 36px); }
   .workbench { grid-template-columns: minmax(0,1fr); grid-template-areas: "quick" "verdict" "more" "metrics"; grid-template-rows: auto; gap: 12px; }
   .metrics { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 0; }
@@ -424,6 +449,12 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   .dock .dn { font-size: .77rem; font-weight: 650; }
   body { padding-bottom: 64px; }
 }
+@media (max-width: 480px) {
+  .masthead { flex-wrap: wrap; gap: 12px 16px; padding: 14px 0; }
+  .masthead-tools { display: contents; }
+  .theme { order: 1; flex: 1 0 100%; }
+  .theme-options, .theme-options label { flex: 1; }
+}
 @media (max-width: 420px) {
   .wrap { width: calc(100% - 24px); }
   .masthead { padding-block: 13px; }
@@ -448,7 +479,17 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
   <header>
     <div class="masthead">
       <span class="masthead-name"><span class="device-mark" aria-hidden="true"></span>ぐすた</span>
-      <a href="#assumptions">見積もりの前提</a>
+      <div class="masthead-tools">
+        <div class="theme" id="theme" role="radiogroup" aria-labelledby="themeLbl">
+          <span id="themeLbl">表示</span>
+          <div class="theme-options">
+            <label><input type="radio" name="theme" value="auto" autocomplete="off" checked><span>自動</span></label>
+            <label><input type="radio" name="theme" value="light" autocomplete="off"><span>ライト</span></label>
+            <label><input type="radio" name="theme" value="dark" autocomplete="off"><span>ダーク</span></label>
+          </div>
+        </div>
+        <a href="#assumptions">見積もりの前提</a>
+      </div>
     </div>
     <div class="intro">
       <h1>ローカルLLM <span class="title-vram">VRAM</span>計算機</h1>
@@ -1420,6 +1461,9 @@ footer { padding: 20px 0 34px; color: var(--muted); font-size: .78rem; }
     $('quant').value=b.dataset.q; $('weightGB').value=''; calc();
     const nb=$('quantRows').querySelector('.tierBtn'); if(nb) nb.focus();
   });
+
+  $('theme').querySelector('[value="'+pageTheme.choice+'"]').checked=true;
+  $('theme').addEventListener('change',e=>pageTheme.set(e.target.value));
 
   $('preset').addEventListener('change',applyPreset);
   $('name').addEventListener('input',()=>{$('weightGB').value='';parseName();calc();});
